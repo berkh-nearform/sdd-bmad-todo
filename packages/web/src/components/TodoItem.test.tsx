@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -42,26 +43,53 @@ describe('TodoItem', () => {
     expect(checkbox.closest('li')).toHaveClass('opacity-60')
   })
 
-  it('rolls back to interactive state when onComplete fails', async () => {
+  it('rolls back from pending to interactive state when onComplete fails', async () => {
     const user = userEvent.setup()
-    const onComplete = vi.fn().mockRejectedValue(new Error('Server error'))
-
-    render(
-      <TodoItem todo={activeTodo} onComplete={onComplete} />
+    let rejectComplete: (() => void) | undefined
+    const onComplete = vi.fn().mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectComplete = () => reject(new Error('Server error'))
+        })
     )
+
+    function ControlledItem() {
+      const [isPending, setIsPending] = useState(false)
+      return (
+        <TodoItem
+          todo={activeTodo}
+          isPending={isPending}
+          onComplete={async (id) => {
+            setIsPending(true)
+            try {
+              await onComplete(id)
+            } catch {
+              setIsPending(false)
+            }
+          }}
+        />
+      )
+    }
+
+    render(<ControlledItem />)
 
     const checkbox = screen.getByRole('checkbox', { name: 'Task: Buy milk' })
     await user.click(checkbox)
 
     await waitFor(() => {
-      expect(onComplete).toHaveBeenCalledWith('1')
+      expect(checkbox).toBeDisabled()
+      expect(checkbox.closest('li')).toHaveClass('opacity-60')
     })
 
-    expect(checkbox).not.toBeDisabled()
-    expect(checkbox.closest('li')).not.toHaveClass('opacity-60')
+    rejectComplete?.()
+
+    await waitFor(() => {
+      expect(checkbox).not.toBeDisabled()
+      expect(checkbox.closest('li')).not.toHaveClass('opacity-60')
+    })
   })
 
-  it('does not call onComplete when already completed', async () => {
+  it('does not call onComplete when already completed without onUncomplete', async () => {
     const user = userEvent.setup()
     const onComplete = vi.fn().mockResolvedValue(undefined)
 
@@ -75,6 +103,70 @@ describe('TodoItem', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Task: Buy milk' }))
 
     expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('calls onUncomplete when unchecking a completed todo', async () => {
+    const user = userEvent.setup()
+    const onUncomplete = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, completed: true }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+        onUncomplete={onUncomplete}
+      />
+    )
+
+    await user.click(screen.getByRole('checkbox', { name: 'Task: Buy milk' }))
+
+    expect(onUncomplete).toHaveBeenCalledWith('1')
+  })
+
+  it('shows pending state while uncomplete is in flight', () => {
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, completed: true }}
+        isPending={true}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+        onUncomplete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Task: Buy milk' })
+    expect(checkbox).toBeDisabled()
+    expect(checkbox.closest('li')).toHaveClass('opacity-60')
+  })
+
+  it('calls onDelete when delete button is clicked', async () => {
+    const user = userEvent.setup()
+    const onDelete = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, completed: true }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+        onDelete={onDelete}
+      />
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete task: Buy milk' })
+    )
+
+    expect(onDelete).toHaveBeenCalledWith('1')
+  })
+
+  it('does not render delete button for active todos', () => {
+    render(
+      <TodoItem
+        todo={activeTodo}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'Delete task: Buy milk' })
+    ).not.toBeInTheDocument()
   })
 
   it('calls onFadeComplete immediately when reduced motion is preferred', () => {

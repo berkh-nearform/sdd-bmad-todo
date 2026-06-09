@@ -94,3 +94,36 @@ Items deferred during code review — not blocking current story completion.
 - **No test for prisma.todo.delete rejection** — pre-existing error-handling gap across routes.
 - **Postman prerequest uses callback sendRequest** — pre-existing pattern; Newman 32/32 pass.
 - **Second DELETE on same id returns 404 not 204** — out of scope; matches PATCH not-found semantics.
+
+## Deferred from: code review of 3-3-complete-todo-with-optimistic-ui (2026-06-09)
+
+- **ErrorBanner Retry refetches list instead of retrying failed mutation** — Epic 4 error recovery scope; user must re-check checkbox after failure.
+- **refetch does not reconcile pendingCompleteIds/fadingCompleteIds** — Edge case when refetch runs during in-flight complete; out of story scope.
+- **No validation when updateTodo returns completed:false** — Defensive server-trust assumption; server bug would cause incorrect fade flow.
+
+## Deferred from: code review of 3-4-show-and-hide-completed-todos (2026-06-09)
+
+- **showCompleted stays true if completed count drops to zero** — Edge case; toggle hidden when count is 0 anyway.
+- **"All clear." skipped when reveal expanded with all todos done** — Expanded view shows completed list; intentional alternate layout.
+- **Toggle count excludes fading completions** — Brief desync during 150ms fade animation.
+- **Completing last active while expanded skips All clear moment** — UX edge case when reveal already open.
+- **Completed styling applies during fade in active section** — Brief strikethrough on fading row before section move.
+- **Refetch error hides cached list and toggle** — Pre-existing load-error pattern from Story 2.4.
+
+## Deferred from: code review of 4-1-error-recovery-and-resilience (2026-06-09)
+
+- **ErrorBoundary unit tests** — single-branch class component below 70% meaningful coverage threshold; behavior is implicitly exercised at integration level.
+- **Retry-also-fails path untested** — incremental edge case; existing `shows error banner when API is unreachable` test covers the failure display path.
+- **Try again button no in-flight guard** — rapid clicks on the retry button fire concurrent `refetch()` calls with no debounce or disabled state; pre-existing useTodos architecture concern.
+- **`window.location.reload()` untestable in jsdom** — ErrorBoundary reload button cannot be meaningfully unit-tested in the current jsdom test environment; acceptable limitation.
+- **ErrorBoundary fallback has no outer catch** — if the fallback render itself throws, no secondary boundary catches it; very low risk for this app's fallback UI.
+- **Layout/color-token duplication in ErrorBoundary fallback** — fallback duplicates the App shell `min-h-screen bg-[#FAFAFA]` wrapper and hardcoded error colors; pre-existing pattern.
+
+## Deferred from: code review of 3-5-uncomplete-and-delete-from-reveal-view (2026-06-09)
+
+- **`uncompleteTodo` waits for API before state update** — Pending opacity provides feedback; AC does not require optimistic uncomplete.
+- **`deleteTodo` rollback may mis-order if concurrent mutations during slow DELETE** — v1 single-user; unlikely race.
+- **Narrow ref/state window allows delete during in-flight uncomplete** — UI disables both via `isPending` in normal use.
+- **No `useTodos` unit tests for `uncompleteTodo`/`deleteTodo`** — App integration + TodoItem tests satisfy FR31.
+- **`showCompleted` stays true when last completed todo deleted** — Same edge case as Story 3.4.
+- **`localeCompare` sort for ISO dates in delete rollback** — Pre-existing App.tsx pattern.

@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-08
-last_updated: 2026-06-09  # 3-3-complete-todo-with-optimistic-ui review
+last_updated: 2026-06-09  # 4-1 done
 project_key: NOKEY
 tracking_system: file-system
 story_location: "{project-root}/_bmad-output/implementation-artifacts"
@@ -55,15 +55,15 @@ development_status:
   2-4-todo-list-with-loading-and-empty-states: done
   2-5-add-todo-form: done
   epic-2-retrospective: optional
-  epic-3: in-progress
+  epic-3: done
   3-1-update-todo-api: done
   3-2-delete-todo-api: done
-  3-3-complete-todo-with-optimistic-ui: review
-  3-4-show-and-hide-completed-todos: backlog
-  3-5-uncomplete-and-delete-from-reveal-view: backlog
+  3-3-complete-todo-with-optimistic-ui: done
+  3-4-show-and-hide-completed-todos: done
+  3-5-uncomplete-and-delete-from-reveal-view: done
   epic-3-retrospective: optional
-  epic-4: backlog
-  4-1-error-recovery-and-resilience: backlog
+  epic-4: in-progress
+  4-1-error-recovery-and-resilience: done
   4-2-responsive-layout-and-visual-polish: backlog
   4-3-keyboard-accessibility: backlog
   4-4-end-to-end-journey-validation: backlog

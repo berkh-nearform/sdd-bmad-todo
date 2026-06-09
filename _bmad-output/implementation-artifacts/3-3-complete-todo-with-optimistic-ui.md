@@ -4,7 +4,7 @@ baseline_commit: NO_VCS
 
 # Story 3.3: Complete Todo with Optimistic UI
 
-Status: review
+Status: done
 
 ## Story
 
@@ -121,3 +121,19 @@ Composer
 ## Change Log
 
 - 2026-06-09: Story 3.3 implemented — TodoItem extraction, optimistic complete UI with pending/fade/rollback
+- 2026-06-09: Code review patches applied — in-flight guard, fade lifecycle fixes, refetch clears mutation error, improved rollback test
+
+### Review Findings
+
+- [x] [Review][Decision] AC1 "immediate disappear" vs pending-until-API UX — resolved: pending UX (disabled + opacity 0.6) satisfies AC1; removal after API success + fade is correct
+
+- [x] [Review][Patch] Duplicate completeTodo calls lack in-flight guard [useTodos.ts:60]
+- [x] [Review][Patch] fadeStarted ref never resets when isFading toggles off [TodoItem.tsx:26]
+- [x] [Review][Patch] ErrorBanner Retry does not clear mutation error state [useTodos.ts:26, App.tsx:29]
+- [x] [Review][Patch] Reduced-motion path still applies CSS opacity transition [TodoItem.tsx:40]
+- [x] [Review][Patch] onTransitionEnd may never fire if opacity is already 0 [TodoItem.tsx:43]
+- [x] [Review][Patch] TodoItem rollback test skips pending-state assertions [TodoItem.test.tsx:45]
+
+- [x] [Review][Defer] ErrorBanner Retry refetches list instead of retrying failed mutation [App.tsx:29] — deferred, Epic 4 error recovery scope
+- [x] [Review][Defer] refetch does not reconcile pendingCompleteIds/fadingCompleteIds [useTodos.ts:26] — deferred, out of story scope
+- [x] [Review][Defer] No validation when updateTodo returns completed:false [useTodos.ts:69] — deferred, defensive server-trust assumption

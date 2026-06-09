@@ -15,9 +15,17 @@ function App() {
     pendingCompleteIds,
     fadingCompleteIds,
     clearFadeComplete,
+    uncompleteTodo,
+    deleteTodo,
+    pendingUncompleteIds,
+    showCompleted,
+    toggleShowCompleted,
   } = useTodos()
   const activeTodos = todos
     .filter((todo) => !todo.completed || fadingCompleteIds.has(todo.id))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const completedTodos = todos
+    .filter((todo) => todo.completed && !fadingCompleteIds.has(todo.id))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   return (
@@ -35,12 +43,19 @@ function App() {
           }}
         />
         <TodoList
-          todos={activeTodos}
+          activeTodos={activeTodos}
+          completedTodos={completedTodos}
+          completedCount={completedTodos.length}
+          showCompleted={showCompleted}
+          onToggleShowCompleted={toggleShowCompleted}
           isLoading={isLoading}
           hasLoadError={!!loadError && !isLoading}
           pendingCompleteIds={pendingCompleteIds}
+          pendingUncompleteIds={pendingUncompleteIds}
           fadingCompleteIds={fadingCompleteIds}
           onComplete={completeTodo}
+          onUncomplete={uncompleteTodo}
+          onDelete={deleteTodo}
           onFadeComplete={clearFadeComplete}
         />
       </main>

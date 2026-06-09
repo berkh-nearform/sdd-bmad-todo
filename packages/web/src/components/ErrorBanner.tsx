@@ -16,7 +16,7 @@ export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
           onClick={onRetry}
           className="mt-2 font-medium underline underline-offset-2 hover:no-underline"
         >
-          Retry
+          Try again
         </button>
       ) : null}
     </div>

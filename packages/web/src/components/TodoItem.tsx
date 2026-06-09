@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { Todo } from '../types/todo.js'
 
 type TodoItemProps = {
@@ -6,14 +6,16 @@ type TodoItemProps = {
   isPending?: boolean
   isFading?: boolean
   onComplete: (id: string) => Promise<void>
+  onUncomplete?: (id: string) => Promise<void>
+  onDelete?: (id: string) => Promise<void>
   onFadeComplete?: (id: string) => void
 }
 
 function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export function TodoItem({
@@ -21,28 +23,51 @@ export function TodoItem({
   isPending = false,
   isFading = false,
   onComplete,
+  onUncomplete,
+  onDelete,
   onFadeComplete,
 }: TodoItemProps) {
   const fadeStarted = useRef(false)
+  const fadeCompleteCalled = useRef(false)
+  const reduceMotion = prefersReducedMotion()
+
+  const notifyFadeComplete = useCallback(() => {
+    if (fadeCompleteCalled.current) return
+    fadeCompleteCalled.current = true
+    onFadeComplete?.(todo.id)
+  }, [onFadeComplete, todo.id])
 
   useEffect(() => {
-    if (!isFading || fadeStarted.current) return
-    fadeStarted.current = true
-
-    if (prefersReducedMotion()) {
-      onFadeComplete?.(todo.id)
+    if (!isFading) {
+      fadeStarted.current = false
+      fadeCompleteCalled.current = false
       return
     }
-  }, [isFading, onFadeComplete, todo.id])
+    if (fadeStarted.current) return
+    fadeStarted.current = true
+
+    if (reduceMotion) {
+      notifyFadeComplete()
+      return
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      notifyFadeComplete()
+    }, 200)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [isFading, notifyFadeComplete, reduceMotion])
+
+  const motionClass = reduceMotion ? '' : 'transition-opacity duration-150'
 
   return (
     <li
-      className={`flex min-h-11 items-center gap-3 py-2 transition-opacity duration-150 ${
+      className={`flex min-h-11 items-center gap-3 py-2 ${motionClass} ${
         isPending ? 'opacity-60' : ''
       } ${isFading ? 'opacity-0' : ''}`}
       onTransitionEnd={(event) => {
         if (isFading && event.propertyName === 'opacity') {
-          onFadeComplete?.(todo.id)
+          notifyFadeComplete()
         }
       }}
     >
@@ -51,14 +76,37 @@ export function TodoItem({
         checked={todo.completed}
         disabled={isPending || isFading}
         onChange={() => {
-          if (!todo.completed && !isPending && !isFading) {
+          if (todo.completed) {
+            if (!isPending && onUncomplete) {
+              void onUncomplete(todo.id).catch(() => undefined)
+            }
+          } else if (!isPending && !isFading) {
             void onComplete(todo.id).catch(() => undefined)
           }
         }}
         aria-label={`Task: ${todo.description}`}
         className="h-5 w-5 rounded border-[#E5E5E5]"
       />
-      <span className="text-base text-[#171717]">{todo.description}</span>
+      <span
+        className={`flex-1 text-base ${
+          todo.completed ? 'text-[#737373] line-through' : 'text-[#171717]'
+        }`}
+      >
+        {todo.description}
+      </span>
+      {onDelete ? (
+        <button
+          type="button"
+          onClick={() => {
+            void onDelete(todo.id).catch(() => undefined)
+          }}
+          disabled={isPending}
+          aria-label={`Delete task: ${todo.description}`}
+          className="text-sm text-[#DC2626] underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC2626] disabled:opacity-60"
+        >
+          Delete
+        </button>
+      ) : null}
     </li>
   )
 }

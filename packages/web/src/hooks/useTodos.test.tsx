@@ -8,6 +8,7 @@ vi.mock('../api/todos.js', () => ({
   fetchTodos: vi.fn(),
   createTodo: vi.fn(),
   updateTodo: vi.fn(),
+  deleteTodo: vi.fn(),
 }))
 
 function TestHarness() {

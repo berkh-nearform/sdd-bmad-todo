@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { createTodo, fetchTodos, updateTodo } from '../api/todos.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  createTodo,
+  deleteTodo as deleteTodoApi,
+  fetchTodos,
+  updateTodo,
+} from '../api/todos.js'
 import type { Todo } from '../types/todo.js'
 
 const LOAD_ERROR =
@@ -22,6 +27,12 @@ export function useTodos() {
   const [fadingCompleteIds, setFadingCompleteIds] = useState<Set<string>>(
     () => new Set()
   )
+  const [pendingUncompleteIds, setPendingUncompleteIds] = useState<Set<string>>(
+    () => new Set()
+  )
+  const pendingCompleteRef = useRef(new Set<string>())
+  const pendingUncompleteRef = useRef(new Set<string>())
+  const pendingDeleteRef = useRef(new Set<string>())
 
   const loadTodos = useCallback(async (isInitial: boolean) => {
     setLoadError(null)
@@ -41,6 +52,7 @@ export function useTodos() {
   }, [])
 
   const refetch = useCallback(async () => {
+    setError(null)
     await loadTodos(false)
   }, [loadTodos])
 
@@ -60,13 +72,17 @@ export function useTodos() {
   const completeTodo = useCallback(async (id: string) => {
     setError(null)
 
+    if (pendingCompleteRef.current.has(id)) return
+
     const target = todos.find((todo) => todo.id === id)
     if (!target || target.completed) return
 
+    pendingCompleteRef.current.add(id)
     setPendingCompleteIds((prev) => new Set(prev).add(id))
 
     try {
       const updated = await updateTodo(id, { completed: true })
+      pendingCompleteRef.current.delete(id)
       setPendingCompleteIds((prev) => {
         const next = new Set(prev)
         next.delete(id)
@@ -77,6 +93,7 @@ export function useTodos() {
         current.map((todo) => (todo.id === id ? updated : todo))
       )
     } catch (err) {
+      pendingCompleteRef.current.delete(id)
       setPendingCompleteIds((prev) => {
         const next = new Set(prev)
         next.delete(id)
@@ -96,6 +113,71 @@ export function useTodos() {
     })
   }, [])
 
+  const uncompleteTodo = useCallback(async (id: string) => {
+    setError(null)
+
+    if (pendingUncompleteRef.current.has(id)) return
+
+    const target = todos.find((todo) => todo.id === id)
+    if (!target || !target.completed) return
+
+    pendingUncompleteRef.current.add(id)
+    setPendingUncompleteIds((prev) => new Set(prev).add(id))
+
+    try {
+      const updated = await updateTodo(id, { completed: false })
+      setTodos((current) =>
+        current.map((todo) => (todo.id === id ? updated : todo))
+      )
+    } catch (err) {
+      const message = toErrorMessage(err, LOAD_ERROR)
+      setError(message)
+      throw new Error(message, { cause: err })
+    } finally {
+      pendingUncompleteRef.current.delete(id)
+      setPendingUncompleteIds((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
+    }
+  }, [todos])
+
+  const deleteTodo = useCallback(async (id: string) => {
+    setError(null)
+
+    if (pendingDeleteRef.current.has(id)) return
+
+    const target = todos.find((todo) => todo.id === id)
+    if (!target) return
+
+    pendingDeleteRef.current.add(id)
+    const snapshot = target
+
+    setTodos((prev) => prev.filter((todo) => todo.id !== id))
+
+    try {
+      await deleteTodoApi(id)
+    } catch (err) {
+      setTodos((current) =>
+        [...current, snapshot].sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt)
+        )
+      )
+      const message = toErrorMessage(err, LOAD_ERROR)
+      setError(message)
+      throw new Error(message, { cause: err })
+    } finally {
+      pendingDeleteRef.current.delete(id)
+    }
+  }, [todos])
+
+  const [showCompleted, setShowCompleted] = useState(false)
+
+  const toggleShowCompleted = useCallback(() => {
+    setShowCompleted((prev) => !prev)
+  }, [])
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-only initial fetch
     void loadTodos(true)
@@ -112,5 +194,10 @@ export function useTodos() {
     pendingCompleteIds,
     fadingCompleteIds,
     clearFadeComplete,
+    uncompleteTodo,
+    deleteTodo,
+    pendingUncompleteIds,
+    showCompleted,
+    toggleShowCompleted,
   }
 }

@@ -38,3 +38,19 @@ export async function updateTodo(id: string, input: UpdateTodoInput): Promise<To
   })
   return parseJsonResponse<Todo>(response)
 }
+
+export async function deleteTodo(id: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/todos/${id}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`
+    try {
+      const body = (await response.json()) as { error?: string }
+      if (body.error) message = body.error
+    } catch {
+      // ignore parse errors for error body
+    }
+    throw new Error(message)
+  }
+}
