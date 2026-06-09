@@ -14,7 +14,7 @@ export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 font-medium underline underline-offset-2 hover:no-underline"
+          className="mt-2 font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#404040]"
         >
           Try again
         </button>

@@ -119,6 +119,17 @@ Items deferred during code review — not blocking current story completion.
 - **ErrorBoundary fallback has no outer catch** — if the fallback render itself throws, no secondary boundary catches it; very low risk for this app's fallback UI.
 - **Layout/color-token duplication in ErrorBoundary fallback** — fallback duplicates the App shell `min-h-screen bg-[#FAFAFA]` wrapper and hardcoded error colors; pre-existing pattern.
 
+## Deferred from: code review of 4-4-end-to-end-journey-validation (2026-06-09)
+
+- **beforeEach cleanup lacks response status validation** — `request.get('/api/todos')` does not check `res.ok()` before parsing JSON; non-2xx or malformed body would crash setup. Low risk when E2E stack is healthy per API contract.
+
+## Deferred from: code review of 4-2-responsive-layout-and-visual-polish and 4-3-keyboard-accessibility (2026-06-09)
+
+- **Hardcoded hex color tokens** — `#A3A3A3`, `#E5E5E5`, `#171717` etc. are inline strings across component and test files; no shared design-token module. Pre-existing pattern; consolidation deferred to future.
+- **`isBeforeInDocument` test helper not shared** — defined at module level in `App.test.tsx` only; would need to be duplicated if other test files need DOM-order assertions. No current defect.
+- **`isBeforeInDocument` with disconnected nodes** — `compareDocumentPosition` result for detached nodes is implementation-specific; no guard added. Test helper runs in controlled jsdom; nodes always attached.
+- **`truncateForAria` no null/undefined guard** — `todo.description` typed as non-nullable `string`; TypeScript and API validation prevent null at runtime. Defensive guard not added.
+
 ## Deferred from: code review of 3-5-uncomplete-and-delete-from-reveal-view (2026-06-09)
 
 - **`uncompleteTodo` waits for API before state update** — Pending opacity provides feedback; AC does not require optimistic uncomplete.

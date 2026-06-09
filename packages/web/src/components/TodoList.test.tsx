@@ -97,7 +97,7 @@ describe('TodoList', () => {
 
     expect(screen.getByText('Done task')).toBeInTheDocument()
     expect(screen.getByText('Done task')).toHaveClass('line-through')
-    expect(screen.getByText('Done task')).toHaveClass('text-[#737373]')
+    expect(screen.getByText('Done task')).toHaveClass('text-[#A3A3A3]')
     expect(
       screen.getByRole('checkbox', { name: 'Task: Done task' })
     ).toBeChecked()

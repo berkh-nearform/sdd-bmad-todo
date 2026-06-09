@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-06-08
-last_updated: 2026-06-09  # 4-1 done
+last_updated: 2026-06-09  # 4-4 done; epic-4 complete
 project_key: NOKEY
 tracking_system: file-system
 story_location: "{project-root}/_bmad-output/implementation-artifacts"
@@ -62,9 +62,9 @@ development_status:
   3-4-show-and-hide-completed-todos: done
   3-5-uncomplete-and-delete-from-reveal-view: done
   epic-3-retrospective: optional
-  epic-4: in-progress
+  epic-4: done
   4-1-error-recovery-and-resilience: done
-  4-2-responsive-layout-and-visual-polish: backlog
-  4-3-keyboard-accessibility: backlog
-  4-4-end-to-end-journey-validation: backlog
+  4-2-responsive-layout-and-visual-polish: done
+  4-3-keyboard-accessibility: done
+  4-4-end-to-end-journey-validation: done
   epic-4-retrospective: optional

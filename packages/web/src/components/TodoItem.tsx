@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { Todo } from '../types/todo.js'
 
+const ARIA_DESCRIPTION_MAX_LENGTH = 80
+
+function truncateForAria(text: string, maxLength = ARIA_DESCRIPTION_MAX_LENGTH): string {
+  const chars = [...text]
+  if (chars.length <= maxLength) return text
+  return `${chars.slice(0, maxLength).join('')}…`
+}
+
 type TodoItemProps = {
   todo: Todo
   isPending?: boolean
@@ -30,6 +38,7 @@ export function TodoItem({
   const fadeStarted = useRef(false)
   const fadeCompleteCalled = useRef(false)
   const reduceMotion = prefersReducedMotion()
+  const descriptionLabel = truncateForAria(todo.description)
 
   const notifyFadeComplete = useCallback(() => {
     if (fadeCompleteCalled.current) return
@@ -84,12 +93,12 @@ export function TodoItem({
             void onComplete(todo.id).catch(() => undefined)
           }
         }}
-        aria-label={`Task: ${todo.description}`}
-        className="h-5 w-5 rounded border-[#E5E5E5]"
+        aria-label={`Task: ${descriptionLabel}`}
+        className="h-5 w-5 rounded border-[#E5E5E5] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#404040]"
       />
       <span
         className={`flex-1 text-base ${
-          todo.completed ? 'text-[#737373] line-through' : 'text-[#171717]'
+          todo.completed ? 'text-[#A3A3A3] line-through' : 'text-[#171717]'
         }`}
       >
         {todo.description}
@@ -101,8 +110,8 @@ export function TodoItem({
             void onDelete(todo.id).catch(() => undefined)
           }}
           disabled={isPending}
-          aria-label={`Delete task: ${todo.description}`}
-          className="text-sm text-[#DC2626] underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC2626] disabled:opacity-60"
+          aria-label={`Delete task: ${descriptionLabel}`}
+          className="text-sm text-[#DC2626] underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#404040] disabled:opacity-60"
         >
           Delete
         </button>

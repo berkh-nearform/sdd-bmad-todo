@@ -92,17 +92,18 @@ Tests are co-located next to source (`src/**/*.test.ts` / `src/**/*.test.tsx`).
 
 ### E2E tests (Playwright)
 
-Playwright lives in `e2e/`. The placeholder smoke test is skipped unless you opt in:
+Playwright lives in `e2e/`. Tests auto-detect a healthy stack at `http://localhost` and skip gracefully when it is not running (CI-safe):
 
 ```bash
 # Install e2e dependencies (first time)
 cd e2e && npm install && npx playwright install chromium
 
-# From project root — runs skipped smoke by default (passes without stack)
+# Start the stack, then run E2E from project root
+docker compose up -d --wait
 npm run test:e2e
 
-# Run smoke against running stack (docker compose up first)
-E2E_READY=1 npm run test:e2e
+# Force skip even when the stack is up (e.g. CI unit-test job)
+E2E_SKIP=1 npm run test:e2e
 ```
 
 Full user-journey E2E coverage is added in Epic 4 (Story 4.4).

@@ -31,12 +31,6 @@ function App() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] px-4 py-12">
       <main className="mx-auto w-full max-w-[480px]">
-        {loadError || error ? (
-          <ErrorBanner
-            message={loadError ?? error ?? ''}
-            onRetry={() => void refetch()}
-          />
-        ) : null}
         <AddTodoForm
           onAdd={async (description) => {
             await addTodo(description)
@@ -58,6 +52,12 @@ function App() {
           onDelete={deleteTodo}
           onFadeComplete={clearFadeComplete}
         />
+        {loadError || error ? (
+          <ErrorBanner
+            message={loadError || error || ''}
+            onRetry={() => void refetch()}
+          />
+        ) : null}
       </main>
     </div>
   )

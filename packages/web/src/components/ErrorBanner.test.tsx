@@ -21,6 +21,16 @@ describe('ErrorBanner', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('Try again button is focusable via Tab', async () => {
+    const user = userEvent.setup()
+
+    render(<ErrorBanner message="Error" onRetry={vi.fn()} />)
+
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+  })
+
   it('omits button when onRetry not provided', () => {
     render(<ErrorBanner message="Error" />)
 

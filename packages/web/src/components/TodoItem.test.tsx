@@ -16,6 +16,61 @@ describe('TodoItem', () => {
     vi.restoreAllMocks()
   })
 
+  it('truncates long descriptions in aria-label to 80 characters', () => {
+    const longDescription = 'a'.repeat(81)
+
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, description: longDescription }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    const expectedLabel = `Task: ${'a'.repeat(80)}…`
+    expect(screen.getByRole('checkbox', { name: expectedLabel })).toBeInTheDocument()
+  })
+
+  it('does not truncate descriptions of exactly 80 characters', () => {
+    const exactDescription = 'x'.repeat(80)
+
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, description: exactDescription }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    expect(screen.getByRole('checkbox', { name: `Task: ${'x'.repeat(80)}` })).toBeInTheDocument()
+  })
+
+  it('truncates long descriptions in delete button aria-label', () => {
+    const longDescription = 'b'.repeat(81)
+
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, description: longDescription, completed: true }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+        onDelete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    const expectedLabel = `Delete task: ${'b'.repeat(80)}…`
+    expect(screen.getByRole('button', { name: expectedLabel })).toBeInTheDocument()
+  })
+
+  it('applies completed styling with line-through and ink-completed color', () => {
+    render(
+      <TodoItem
+        todo={{ ...activeTodo, completed: true }}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+      />
+    )
+
+    const description = screen.getByText('Buy milk')
+    expect(description).toHaveClass('line-through')
+    expect(description).toHaveClass('text-[#A3A3A3]')
+  })
+
   it('calls onComplete when checkbox is checked', async () => {
     const user = userEvent.setup()
     const onComplete = vi.fn().mockResolvedValue(undefined)

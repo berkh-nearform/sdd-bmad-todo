@@ -11,6 +11,10 @@ vi.mock('./api/todos.js', () => ({
   deleteTodo: vi.fn(),
 }))
 
+function isBeforeInDocument(a: Node, b: Node): boolean {
+  return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.mocked(todosApi.fetchTodos).mockResolvedValue([])
@@ -146,7 +150,7 @@ describe('App', () => {
       expect(screen.getByText('Done task')).toBeInTheDocument()
     })
     expect(screen.getByText('Done task')).toHaveClass('line-through')
-    expect(screen.getByText('Done task')).toHaveClass('text-[#737373]')
+    expect(screen.getByText('Done task')).toHaveClass('text-[#A3A3A3]')
     expect(
       screen.getByRole('checkbox', { name: 'Task: Done task' })
     ).toBeChecked()
@@ -384,5 +388,199 @@ describe('App', () => {
     })
     expect(screen.getByText('Buy milk')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Task: Buy milk' })).not.toBeDisabled()
+  })
+
+  it('does not render a page title heading', async () => {
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText('No tasks yet. Add one above.')).toBeInTheDocument()
+    })
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
+  it('renders add input before list content', async () => {
+    render(<App />)
+
+    const addInput = screen.getByLabelText('Add a task')
+
+    await waitFor(() => {
+      expect(screen.getByText('No tasks yet. Add one above.')).toBeInTheDocument()
+    })
+
+    const listContent = screen.getByText('No tasks yet. Add one above.')
+    expect(isBeforeInDocument(addInput, listContent)).toBe(true)
+  })
+
+  it('renders add input before error banner when API is unreachable', async () => {
+    vi.mocked(todosApi.fetchTodos).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    render(<App />)
+
+    const addInput = screen.getByLabelText('Add a task')
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Could not reach the server. Check your connection and try again.')
+      ).toBeInTheDocument()
+    })
+
+    const banner = screen.getByRole('alert')
+    expect(isBeforeInDocument(addInput, banner)).toBe(true)
+  })
+
+  it('tabs through add input, active checkbox, and show-completed toggle', async () => {
+    vi.mocked(todosApi.fetchTodos).mockResolvedValue([
+      {
+        id: 'task-1',
+        description: 'Active task',
+        completed: false,
+        createdAt: '2026-06-08T12:00:00.000Z',
+      },
+      {
+        id: 'task-2',
+        description: 'Done task',
+        completed: true,
+        createdAt: '2026-06-08T11:00:00.000Z',
+      },
+    ])
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Active task')).toBeInTheDocument()
+    })
+
+    await user.tab()
+    expect(screen.getByLabelText('Add a task')).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('checkbox', { name: 'Task: Active task' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Show completed (1)' })).toHaveFocus()
+  })
+
+  it('tabs through reveal view controls when completed todos are shown', async () => {
+    vi.mocked(todosApi.fetchTodos).mockResolvedValue([
+      {
+        id: 'task-1',
+        description: 'Active task',
+        completed: false,
+        createdAt: '2026-06-08T12:00:00.000Z',
+      },
+      {
+        id: 'task-2',
+        description: 'Done task',
+        completed: true,
+        createdAt: '2026-06-08T11:00:00.000Z',
+      },
+    ])
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Active task')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Show completed (1)' }))
+
+    await user.tab()
+    expect(screen.getByLabelText('Add a task')).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('checkbox', { name: 'Task: Active task' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('checkbox', { name: 'Task: Done task' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Delete task: Done task' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Hide completed' })).toHaveFocus()
+  })
+
+  it('tabs to Try again when error banner is visible (load error)', async () => {
+    vi.mocked(todosApi.fetchTodos).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    })
+
+    await user.tab()
+    expect(screen.getByLabelText('Add a task')).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+  })
+
+  it('tabs to Try again after active todo controls when mutation error banner is visible', async () => {
+    vi.mocked(todosApi.fetchTodos).mockResolvedValue([
+      {
+        id: 'task-1',
+        description: 'Buy milk',
+        completed: false,
+        createdAt: '2026-06-08T12:00:00.000Z',
+      },
+    ])
+    vi.mocked(todosApi.updateTodo).mockRejectedValue(new Error('Server error'))
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Buy milk')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Task: Buy milk' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    })
+
+    // Explicitly focus the add input to start tab sequence from a known position
+    screen.getByLabelText('Add a task').focus()
+
+    await user.tab()
+    expect(screen.getByRole('checkbox', { name: 'Task: Buy milk' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+  })
+
+  it('renders list content before error banner when mutation fails', async () => {
+    vi.mocked(todosApi.fetchTodos).mockResolvedValue([
+      {
+        id: 'task-1',
+        description: 'Buy milk',
+        completed: false,
+        createdAt: '2026-06-08T12:00:00.000Z',
+      },
+    ])
+    vi.mocked(todosApi.updateTodo).mockRejectedValue(new Error('Server error'))
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Buy milk')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('checkbox', { name: 'Task: Buy milk' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Server error')).toBeInTheDocument()
+    })
+
+    const listContent = screen.getByText('Buy milk')
+    const banner = screen.getByRole('alert')
+    expect(isBeforeInDocument(listContent, banner)).toBe(true)
   })
 })
