@@ -1,0 +1,534 @@
+{
+  "info": {
+    "_postman_id": "todo-bmad-api-health",
+    "name": "Todo BMAD API",
+    "description": "Contract validation for todo-bmad API endpoints (NFR13). Use with Postman MCP local server or Newman CLI.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Story 1.3 — returns HTTP 200 with JSON { \"status\": \"ok\" }"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Body is { status: ok }', function () {",
+                  "    pm.expect(pm.response.json()).to.eql({ status: 'ok' });",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Todos",
+      "item": [
+        {
+          "name": "GET /api/todos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Story 2.1 — returns HTTP 200 with JSON array of todos (camelCase, userId omitted, createdAt desc)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Body is a JSON array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});",
+                  "pm.test('Each todo has camelCase fields without userId', function () {",
+                  "    const todos = pm.response.json();",
+                  "    todos.forEach(function (todo) {",
+                  "        pm.expect(todo).to.have.all.keys('id', 'description', 'completed', 'createdAt');",
+                  "        pm.expect(todo).to.not.have.property('userId');",
+                  "        pm.expect(todo.createdAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "    });",
+                  "});",
+                  "pm.test('Todos sorted by createdAt desc', function () {",
+                  "    const todos = pm.response.json();",
+                  "    for (let i = 1; i < todos.length; i++) {",
+                  "        const prev = new Date(todos[i - 1].createdAt).getTime();",
+                  "        const curr = new Date(todos[i].createdAt).getTime();",
+                  "        pm.expect(prev).to.be.at.least(curr);",
+                  "    }",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/todos — success",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\": \"Postman contract test {{$timestamp}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Story 2.2 — returns HTTP 201 with created todo (id, createdAt, camelCase, no userId)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Body has camelCase fields without userId', function () {",
+                  "    const todo = pm.response.json();",
+                  "    pm.expect(todo).to.have.all.keys('id', 'description', 'completed', 'createdAt');",
+                  "    pm.expect(todo).to.not.have.property('userId');",
+                  "    pm.expect(todo.id).to.match(/^[0-9a-f-]{36}$/i);",
+                  "    pm.expect(todo.completed).to.eql(false);",
+                  "    pm.expect(todo.createdAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/todos — whitespace only",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\": \"   \"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Story 2.2 — whitespace-only description returns HTTP 400"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Body is { error: string }', function () {",
+                  "    pm.expect(pm.response.json()).to.eql({ error: 'Description is required' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/todos — over 500 chars",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\": \"{{overLengthDescription}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos"]
+            },
+            "description": "Story 2.2 — description over 500 characters returns HTTP 400"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('overLengthDescription', 'a'.repeat(501));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Body is { error: string }', function () {",
+                  "    pm.expect(pm.response.json()).to.eql({ error: 'Description must be 500 characters or fewer' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/todos/:id — complete",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"completed\": true}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{patchCompleteTodoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{patchCompleteTodoId}}"]
+            },
+            "description": "Story 3.1 — POST a todo then PATCH completed true returns HTTP 200 with updated todo"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get('baseUrl') + '/api/todos',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ description: 'PATCH complete test ' + Date.now() }) }",
+                  "}, function (err, res) {",
+                  "    if (err) { throw err; }",
+                  "    pm.expect(res.code).to.eql(201, 'Setup POST failed');",
+                  "    pm.collectionVariables.set('patchCompleteTodoId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Body has camelCase fields without userId', function () {",
+                  "    const todo = pm.response.json();",
+                  "    pm.expect(todo).to.have.all.keys('id', 'description', 'completed', 'createdAt');",
+                  "    pm.expect(todo).to.not.have.property('userId');",
+                  "    pm.expect(todo.id).to.eql(pm.collectionVariables.get('patchCompleteTodoId'));",
+                  "    pm.expect(todo.completed).to.eql(true);",
+                  "    pm.expect(todo.createdAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/todos/:id — uncomplete",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"completed\": false}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{patchUncompleteTodoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{patchUncompleteTodoId}}"]
+            },
+            "description": "Story 3.1 — PATCH completed false on a completed todo returns HTTP 200"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get('baseUrl') + '/api/todos',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ description: 'PATCH uncomplete test ' + Date.now() }) }",
+                  "}, function (err, res) {",
+                  "    if (err) { throw err; }",
+                  "    pm.expect(res.code).to.eql(201, 'Setup POST failed');",
+                  "    const todoId = res.json().id;",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get('baseUrl') + '/api/todos/' + todoId,",
+                  "        method: 'PATCH',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({ completed: true }) }",
+                  "    }, function (err2, res2) {",
+                  "        if (err2) { throw err2; }",
+                  "        pm.expect(res2.code).to.eql(200, 'Setup PATCH to complete failed');",
+                  "        pm.collectionVariables.set('patchUncompleteTodoId', todoId);",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Body has completed false', function () {",
+                  "    const todo = pm.response.json();",
+                  "    pm.expect(todo).to.have.all.keys('id', 'description', 'completed', 'createdAt');",
+                  "    pm.expect(todo).to.not.have.property('userId');",
+                  "    pm.expect(todo.id).to.eql(pm.collectionVariables.get('patchUncompleteTodoId'));",
+                  "    pm.expect(todo.completed).to.eql(false);",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/todos/:id — not found",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"completed\": true}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/00000000-0000-4000-8000-000000000099",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "00000000-0000-4000-8000-000000000099"]
+            },
+            "description": "Story 3.1 — unknown todo id returns HTTP 404"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Body is { error: Todo not found }', function () {",
+                  "    pm.expect(pm.response.json()).to.eql({ error: 'Todo not found' });",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/todos/:id — invalid body",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/00000000-0000-4000-8000-000000000099",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "00000000-0000-4000-8000-000000000099"]
+            },
+            "description": "Story 3.1 — empty body returns HTTP 400 (schema minProperties: 1)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Body has error field', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('error');",
+                  "    pm.expect(body.error).to.be.a('string');",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/todos/:id — success",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/{{deleteTodoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "{{deleteTodoId}}"]
+            },
+            "description": "Story 3.2 — POST a todo then DELETE it returns HTTP 204 with empty body; GET confirms todo absent (AC2)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get('baseUrl') + '/api/todos',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ description: 'DELETE success test ' + Date.now() }) }",
+                  "}, function (err, res) {",
+                  "    if (err) { throw err; }",
+                  "    pm.expect(res.code).to.eql(201, 'Setup POST failed');",
+                  "    pm.collectionVariables.set('deleteTodoId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Body is empty', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "pm.test('Deleted todo absent from GET /api/todos', function (done) {",
+                  "    const deletedId = pm.collectionVariables.get('deleteTodoId');",
+                  "    pm.sendRequest({",
+                  "        url: pm.environment.get('baseUrl') + '/api/todos',",
+                  "        method: 'GET',",
+                  "    }, function (err, res) {",
+                  "        if (err) { done(err); return; }",
+                  "        pm.expect(res.code).to.eql(200, 'GET todos failed');",
+                  "        const ids = res.json().map(function (t) { return t.id; });",
+                  "        pm.expect(ids).to.not.include(deletedId);",
+                  "        done();",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/todos/:id — not found",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/todos/00000000-0000-4000-8000-000000000099",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "todos", "00000000-0000-4000-8000-000000000099"]
+            },
+            "description": "Story 3.2 — unknown todo id returns HTTP 404 with error body"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Body is { error: Todo not found }', function () {",
+                  "    pm.expect(pm.response.json()).to.eql({ error: 'Todo not found' });",
+                  "});",
+                  "pm.test('Content-Type is JSON', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

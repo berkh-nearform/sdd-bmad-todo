@@ -1,0 +1,20 @@
+// Prisma schema — Todo model per architecture spec
+// https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Todo {
+  id          String   @id @default(uuid())
+  description String   @db.VarChar(500)
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  userId      String? // auth hook — unused in v1
+
+  @@index([createdAt(sort: Desc)])
+}
